@@ -135,7 +135,7 @@
   <div id="syncState"></div>
 </header>
 <main id="app"><div class="card"><h2>Loading…</h2>
-<p class="muted">PRINTKART PRO khul raha hai, ek second ruko.</p></div></main>
+<p class="muted">PRINTKART PRO is loading. Please wait a moment.</p></div></main>
 <script>
 /* Never show a blank screen: surface any early JS error on screen. */
 window.__pkBooted = false;
@@ -144,7 +144,7 @@ window.onerror = function (msg) {
   var app = document.getElementById("app");
   if (app) app.innerHTML = '<div class="card"><h2>Error</h2><p>' +
     String(msg).replace(/</g, "&lt;") +
-    '</p><button onclick="location.reload()">Dobara Try Karo</button></div>';
+    '</p><button onclick="location.reload()">Try Again</button></div>';
   return false;
 };
 </script>
@@ -4419,7 +4419,7 @@ function afterLocalChange(msg) {
     render();
   }).catch(function (e) {
     setSyncState("Not synced");
-    toast(msg + " Saved on phone. " + e.message, true);
+    toast(msg + " Saved on this device. " + e.message, true);
     render();
   });
 }
@@ -4434,8 +4434,8 @@ function viewLogin(err) {
   var c = creds() || {};
   $("#app").innerHTML =
     '<div class="card"><h2>Connect to Cloud</h2>' +
-    '<p class="muted">Ek baar details bhar do. Key aur password sirf is ' +
-    'phone me save honge, kisi ko bhejna nahi hai.</p>' +
+    '<p class="muted">Enter your details once. Your key and password are saved only on this ' +
+    'device. Do not share them with anyone.</p>' +
     (err ? '<div class="banner">' + esc(err) + "</div>" : "") +
     '<label>Supabase URL</label><input id="fUrl" value="' +
       esc(c.url || "https://ygqmgfrjeobhdvxliqtf.supabase.co") + '">' +
@@ -4452,15 +4452,15 @@ function viewLogin(err) {
                  email: $("#fEmail").value.trim(),
                  password: $("#fPass").value };
     if (!data.url || !data.key || !data.email || !data.password)
-      return toast("Sab fields bharo.", true);
+      return toast("Please fill in all fields.", true);
     localStorage.setItem("pk_creds", JSON.stringify(data));
     toast("Connecting…");
     signIn().then(fetchMeta).then(function (meta) {
-      if (!meta) throw new Error("Cloud par data nahi mila. Pehle PC se sync karo.");
+      if (!meta) throw new Error("No data found in the cloud. Please sync from the PC first.");
       return downloadFromCloud(meta);
     }).then(function () {
       setSyncState("Synced ✓");
-      toast("Connected! Data download ho gaya ✓");
+      toast("Connected. Data downloaded successfully ✓");
       go("home");
     }).catch(function (e) { viewLogin(e.message); });
   };
@@ -4472,10 +4472,10 @@ function viewHome() {
   var recent = C.listInvoices(db, 5);
   var lowStock = getProducts("").filter(isLowStock).length;
   $("#app").innerHTML =
-    (dirty ? '<div class="banner">Phone par unsynced changes hain. ' +
-      'Sync tab se upload karo.</div>' : "") +
+    (dirty ? '<div class="banner">You have unsynced changes on this device. ' +
+      'Please upload them from the Sync tab.</div>' : "") +
     (lowStock ? '<div class="banner">⚠ ' + lowStock +
-      ' product ka stock kam hai. More → Products &amp; Inventory dekho.</div>'
+      ' product(s) are low on stock. See More → Products &amp; Inventory.</div>'
       : "") +
     '<div class="grid">' +
     '<div class="card stat"><div class="label">Today Sales</div>' +
@@ -4483,7 +4483,7 @@ function viewHome() {
     '<div class="card stat"><div class="label">This Month Sales</div>' +
       '<div class="value">' + fmt(d.sales_month) + "</div></div>" +
     '<div class="card stat wide"><div class="label">Total Receivables ' +
-      '(customers se lena hai)</div><div class="value">' +
+      '(from customers)</div><div class="value">' +
       fmt(d.outstanding) + "</div></div>" +
     '<div class="card stat"><div class="label">Total Invoices</div>' +
       '<div class="value">' + d.invoices + "</div></div>" +
@@ -4493,8 +4493,8 @@ function viewHome() {
       '<div class="value">' + fmt(d.purchases_month) + "</div></div>" +
     '<div class="card stat"><div class="label">This Month Expenses</div>' +
       '<div class="value">' + fmt(d.expenses_month) + "</div></div>" +
-    '<div class="card stat"><div class="label">Suppliers ko Dena Hai ' +
-      '(Payables)</div><div class="value">' + fmt(d.payables) +
+    '<div class="card stat"><div class="label">Total Payables ' +
+      '(to suppliers)</div><div class="value">' + fmt(d.payables) +
       "</div></div>" +
     '<div class="card stat"><div class="label">Suppliers</div>' +
       '<div class="value">' + d.suppliers + "</div></div></div>" +
@@ -4583,7 +4583,7 @@ function pkConfirm(message) {
       '<div class="pk-modal-msg"></div>' +
       '<div class="btnrow">' +
       '<button class="ghost" id="pkModalNo">Cancel</button>' +
-      '<button class="orange" id="pkModalYes">Haan, Karo</button>' +
+      '<button class="orange" id="pkModalYes">Confirm</button>' +
       "</div></div>";
     wrap.querySelector(".pk-modal-msg").textContent = message;
     document.body.appendChild(wrap);
@@ -4596,8 +4596,8 @@ function pkConfirm(message) {
   });
 }
 function confirmDelete(what) {
-  return pkConfirm(what + " delete kar dein?\n\nYe wapas nahi aayega. " +
-    "PC par bhi sync hone ke baad delete ho jayega.");
+  return pkConfirm("Delete " + what + "?\n\nThis cannot be undone. " +
+    "It will also be deleted on the PC after sync.");
 }
 /* Products may use selling_price (desktop schema) or sale_price. */
 function prodSalePrice(p) {
@@ -4668,7 +4668,7 @@ function downloadBytes(bytes, filename, mime) {
   var b = bridge();
   if (b && b.saveFile) {
     toast(b.saveFile(bytesToBase64(bytes), filename, mime || "") ||
-      ("Save ho gaya: " + filename));
+      ("Saved: " + filename));
     return;
   }
   var a = document.createElement("a");
@@ -4679,7 +4679,7 @@ function downloadBytes(bytes, filename, mime) {
   a.click();
   a.remove();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-  toast("Download ho raha hai: " + filename);
+  toast("Downloading: " + filename);
 }
 function shareBytes(bytes, filename, mime, title) {
   var b = bridge();
@@ -4695,7 +4695,7 @@ function shareBytes(bytes, filename, mime, title) {
       return;
     }
   } catch (e) { /* fall through to download */ }
-  toast("Is phone par direct share nahi ho raha, file download kar lo.", true);
+  toast("Direct sharing is not available on this device. The file will be downloaded instead.", true);
   downloadBytes(bytes, filename, mime);
 }
 function csvCell(v) {
@@ -4728,7 +4728,7 @@ function docItemsHtml(d) {
     "<tr><td colspan='3'>Taxable Amount</td><td class='r'>" +
       fmt(d.taxable !== undefined ? d.taxable : d.subtotal) + "</td></tr>" +
     "<tr><td colspan='3'>VAT (" + esc(d.vat_rate) + "%" +
-      (truthy(d.vat_inclusive) ? ", rate me included" : "") +
+      (truthy(d.vat_inclusive) ? ", included in rate" : "") +
       ")</td><td class='r'>" + fmt(d.vat_amount) + "</td></tr>" +
     "<tr class='tot'><td colspan='3'>Total</td><td class='r'>" +
       fmt(d.total) + "</td></tr>" +
@@ -4763,7 +4763,7 @@ function bindDocActions(kind, d) {
       currentInvoiceId = (r && typeof r === "object") ? r.id : r;
       screen = "invoiceDetail";
       afterLocalChange("Duplicate invoice" +
-        (r && r.number ? " " + r.number : "") + " ban gaya.");
+        (r && r.number ? " " + r.number : "") + " created.");
     } catch (e) { toast(e.message, true); }
   };
   $("#btnDelDoc").onclick = function () {
@@ -4775,7 +4775,7 @@ function bindDocActions(kind, d) {
       else C.deletePurchase(db, d.id);
       screen = kind === "invoice" ? "invoices"
         : kind === "quotation" ? "quotations" : "purchases";
-      afterLocalChange(label + " " + d.number + " delete ho gaya.");
+      afterLocalChange(label + " " + d.number + " deleted.");
     } catch (e) { toast(e.message, true); }
     });
   };
@@ -4827,7 +4827,7 @@ function viewDocForm(kind) {
     (existing ? "" :
       '<div class="row"><div><label>New ' + partyLabel.toLowerCase() +
       ' name (optional)</label><input id="fNewParty" ' +
-      'placeholder="Name likho to naya banega"></div>' +
+      'placeholder="Type a name to create a new one"></div>' +
       '<div><label>Phone</label><input id="fNewPhone" type="tel"></div></div>') +
     '<div class="row"><div><label>Date</label>' +
     '<input id="fDate" type="date" value="' +
@@ -4857,7 +4857,7 @@ function viewDocForm(kind) {
     esc(existing ? num(existing.discount_value) : 0) + '"></div></div>' +
     '<label class="check"><input type="checkbox" id="fVatIncl"' +
     (vatIncl ? " checked" : "") +
-    '> VAT rate me included hai (VAT-inclusive)</label>' +
+    '> VAT is included in the rate (VAT-inclusive)</label>' +
     totalsBoxHtml() +
     (!existing && (isInv || !isQuo)
       ? '<div class="row"><div><label>Paid now (AED)</label>' +
@@ -4865,8 +4865,8 @@ function viewDocForm(kind) {
         '<div><label>Payment method</label><select id="fMethod">' +
         methodOptions() + "</select></div></div>"
       : existing && !isQuo
-        ? '<p class="muted">Paid amount badalna hai to Payments se ' +
-          'payment add/delete karo, yahan se total hi change hoga.</p>' : "") +
+        ? '<p class="muted">To change the paid amount, add or delete a ' +
+          'payment from Payments. Only the total can be changed here.</p>' : "") +
     '<label>Notes</label><textarea id="fNotes" rows="2">' +
     esc(existing ? (existing.notes || "") : "") + "</textarea>" +
     (isInv || isQuo
@@ -4885,7 +4885,7 @@ function viewDocForm(kind) {
   };
 
   function productOpts(selectedId) {
-    return '<option value="">— Product select karo (optional) —</option>' +
+    return '<option value="">— Select product (optional) —</option>' +
       products.map(function (p) {
         return '<option value="' + p.id + '"' +
           (Number(selectedId) === Number(p.id) ? " selected" : "") + ">" +
@@ -5001,7 +5001,7 @@ function viewDocForm(kind) {
       var items = readItems().filter(function (it) {
         return String(it.description || "").trim() !== "";
       });
-      if (!items.length) throw new Error("Kam se kam ek item add karo.");
+      if (!items.length) throw new Error("Please add at least one item.");
       var pid = val("#fParty") ? Number(val("#fParty")) : null;
       if (!existing) {
         var newName = val("#fNewParty").trim();
@@ -5042,7 +5042,7 @@ function viewDocForm(kind) {
       else if (isQuo) { currentQuotationId = r.id; editQuotationId = null; screen = "quotationDetail"; }
       else { currentPurchaseId = r.id; editPurchaseId = null; screen = "purchaseDetail"; }
       afterLocalChange(label + " " + (r.number || "") +
-        (existing ? " update ho gaya." : " saved."));
+        (existing ? " updated." : " saved."));
     } catch (e) { toast(e.message, true); }
   };
 }
@@ -5063,8 +5063,8 @@ function viewInvoiceDetail() {
     '<button class="small" id="btnPreview">👁 Preview</button>' +
     '<button class="small orange" id="btnSharePdf">↗ Share / Send</button>' +
     '<button class="small ghost" id="btnDownloadPdf">⬇ Download</button>' +
-    '</div><p class="muted">Share dabane se WhatsApp / Email se customer ' +
-    'ko PDF bhej sakte ho.</p></div>' +
+    '</div><p class="muted">Use Share to send the PDF to the customer via WhatsApp or email.' +
+    '</p></div>' +
     docActionsHtml("invoice") +
     (Number(i.balance) > 0
       ? '<div class="card"><h2>Record Payment</h2>' +
@@ -5087,7 +5087,7 @@ function viewInvoiceDetail() {
 }
 
 function partyListHtml(rows, table) {
-  if (!rows.length) return '<p class="muted">Abhi koi nahi hai.</p>';
+  if (!rows.length) return '<p class="muted">No records yet.</p>';
   return rows.map(function (c) {
     return '<div class="inv partyrow" data-id="' + c.id + '"><div>' +
       '<div class="num">' + esc(c.name) + '</div><div class="who">' +
@@ -5096,7 +5096,7 @@ function partyListHtml(rows, table) {
       '</div></div><div class="amt">' +
       (num(c.balance) !== 0 ? fmt(c.balance)
         : '<span class="muted">Clear</span>') +
-      '<div class="who">' + (table === "customers" ? "lena hai" : "dena hai") +
+      '<div class="who">' + (table === "customers" ? "Receivable" : "Payable") +
       "</div></div></div>";
   }).join("");
 }
@@ -5167,9 +5167,9 @@ function viewPartyDetail() {
           (e.balance !== undefined ? fmt(e.balance) : "—") + "</td></tr>";
       }).join("") +
       "<tr class='tot'><td colspan='5'>Balance (" +
-      (isCust ? "lena hai" : "dena hai") + ")</td><td class='r'>" +
+      (isCust ? "Receivable" : "Payable") + ")</td><td class='r'>" +
       fmt(ledgerBalance) + "</td></tr></table></div>"
-    : '<p class="muted">Abhi koi entry nahi hai.</p>';
+    : '<p class="muted">No entries yet.</p>';
   $("#app").innerHTML =
     backBtn(isCust ? "Customers" : "Suppliers") +
     '<div class="card" style="margin-top:12px"><h2>' + esc(p.name) + "</h2>" +
@@ -5178,19 +5178,19 @@ function viewPartyDetail() {
     kv("Opening Balance", fmt(p.opening_balance)) +
     kv("Notes", p.notes) +
     '<div class="kv totline"><span>Balance (' +
-    (isCust ? "lena hai" : "dena hai") + ')</span><b>' + fmt(p.balance) +
+    (isCust ? "Receivable" : "Payable") + ')</span><b>' + fmt(p.balance) +
     "</b></div></div>" +
     '<div class="card"><h2>Actions</h2><div class="btnrow">' +
     '<button class="small" id="btnEditParty">✎ Edit</button>' +
     '<button class="small danger" id="btnDelParty">🗑 Delete</button>' +
     "</div></div>" +
-    '<div class="card"><h2>Ledger (Khata)</h2>' + ledgerHtml + "</div>";
+    '<div class="card"><h2>Ledger</h2>' + ledgerHtml + "</div>";
   $("#back").onclick = function () { go(isCust ? "customers" : "suppliers"); };
   $("#btnEditParty").onclick = function () { go("partyForm"); };
   $("#btnDelParty").onclick = function () {
     var first = num(p.balance) !== 0
-      ? pkConfirm("Iska balance " + fmt(p.balance) + " baki hai. " +
-          "Phir bhi delete karein?")
+      ? pkConfirm("This account has an outstanding balance of " + fmt(p.balance) + ". " +
+          "Delete anyway?")
       : Promise.resolve(true);
     first.then(function (ok) {
       if (!ok) return null;
@@ -5200,7 +5200,7 @@ function viewPartyDetail() {
       try {
         C.deleteParty(db, table, p.id);
         screen = isCust ? "customers" : "suppliers";
-        afterLocalChange(p.name + " delete ho gaya.");
+        afterLocalChange(p.name + " deleted.");
       } catch (e) { toast(e.message, true); }
     });
   };
@@ -5240,7 +5240,7 @@ function viewPartyForm() {
         phone: val("#pPhone"), email: val("#pEmail"),
         address: val("#pAddress"), trn: val("#pTrn"),
         opening_balance: num(val("#pOpening")), notes: val("#pNotes") };
-      if (!data.name) throw new Error("Name zaroori hai.");
+      if (!data.name) throw new Error("Name is required.");
       if (currentParty.id) {
         C.updateParty(db, table, data, currentParty.id);
         screen = "partyDetail";
@@ -5278,11 +5278,11 @@ function viewQuotationDetail() {
     "</div></div>" +
     docActionsHtml("quotation") +
     (q.converted_invoice_id
-      ? '<div class="card"><p class="muted">Ye quotation invoice me ' +
-        'convert ho chuki hai.</p></div>'
+      ? '<div class="card"><p class="muted">This quotation has already been converted to an invoice.' +
+        '</p></div>'
       : '<div class="card"><h2>Convert to Invoice</h2>' +
-        '<p class="muted">Customer ne approve kar diya? Ek click me ' +
-        'invoice ban jayega.</p>' +
+        '<p class="muted">Has the customer approved it? Create the invoice in one click.' +
+        '</p>' +
         '<button class="orange" id="btnConvert">Convert to Invoice</button>' +
         '<div class="row"><button class="ghost" id="btnAccept">Accepted</button>' +
         '<button class="ghost" id="btnReject">Rejected</button></div></div>');
@@ -5295,7 +5295,7 @@ function viewQuotationDetail() {
       var inv = C.convertQuotation(db, q.id);
       currentInvoiceId = inv.id;
       screen = "invoiceDetail";
-      afterLocalChange("Invoice " + inv.number + " ban gaya.");
+      afterLocalChange("Invoice " + inv.number + " created.");
     } catch (e) { toast(e.message, true); }
   };
   var ba = $("#btnAccept"), br = $("#btnReject");
@@ -5348,7 +5348,7 @@ function viewPurchaseDetail() {
     docItemsHtml(p) + "</div>" +
     docActionsHtml("purchase") +
     (Number(p.balance) > 0
-      ? '<div class="card"><h2>Supplier ko Payment</h2>' +
+      ? '<div class="card"><h2>Pay Supplier</h2>' +
         '<label>Amount (AED)</label><input id="payAmt" type="number" ' +
         'inputmode="decimal" value="' + Number(p.balance).toFixed(2) + '">' +
         '<label>Method</label><select id="payMethod">' + methodOptions() +
@@ -5382,7 +5382,7 @@ function viewExpenses() {
     '<button class="orange" id="btnAddExp" style="margin:0 0 12px">' +
     '+ Add Expense</button>' +
     '<div class="card"><h2>Expenses</h2>' +
-    '<p class="muted">Is mahine ka total: <b>' + fmt(monthTotal) + "</b></p>" +
+    '<p class="muted">Total this month: <b>' + fmt(monthTotal) + "</b></p>" +
     '<input id="q" placeholder="Search category / description…">' +
     '<div id="list">' + (rows.length ? rows.map(expenseRow).join("") :
       '<p class="muted">No expenses yet.</p>') + "</div></div>";
@@ -5464,7 +5464,7 @@ function viewExpenseForm() {
     try {
       C.deleteExpense(db, e.id);
       screen = "expenses";
-      afterLocalChange("Expense delete ho gaya.");
+      afterLocalChange("Expense deleted.");
     } catch (err) { toast(err.message, true); }
     });
   };
@@ -5520,7 +5520,7 @@ function viewPaymentDetail() {
     backBtn("Payments") +
     '<div class="card" style="margin-top:12px"><h2>' + esc(p.number) +
     '</h2><p class="muted">' +
-    (incoming ? "Customer se aaya" : "Supplier ko diya") + "</p>" +
+    (incoming ? "Received from customer" : "Paid to supplier") + "</p>" +
     kv("Party", p.party_name || p.party_id) + kv("Date", p.date) +
     kv("Method", p.method) + kv("Invoice", p.invoice_number) +
     kv("Purchase", p.purchase_number) + kv("Reference", p.reference) +
@@ -5530,8 +5530,8 @@ function viewPaymentDetail() {
     fmt(p.amount) + "</b></div></div>" +
     '<div class="card"><h2>Actions</h2>' +
     '<button class="danger" id="btnDelPay">🗑 Delete Payment</button>' +
-    '<p class="muted">Delete karne se invoice/purchase ka paid aur ' +
-    'balance dobara calculate ho jayega.</p></div>';
+    '<p class="muted">Deleting this payment will recalculate the paid amount and ' +
+    'balance of the invoice/purchase.</p></div>';
   $("#back").onclick = function () { go("payments"); };
   $("#btnDelPay").onclick = function () {
     confirmDelete("Payment " + p.number + " " + fmt(p.amount))
@@ -5540,7 +5540,7 @@ function viewPaymentDetail() {
     try {
       C.deletePayment(db, p.id);
       screen = "payments";
-      afterLocalChange("Payment delete ho gaya.");
+      afterLocalChange("Payment deleted.");
     } catch (e) { toast(e.message, true); }
     });
   };
@@ -5548,18 +5548,18 @@ function viewPaymentDetail() {
 
 function viewMore() {
   var items = [
-    ["quotations", "▤", "Quotations", "Quotation banao, PDF bhejo, invoice me convert karo"],
-    ["purchases", "🛒", "Purchases", "Supplier se khareedari"],
-    ["expenses", "💸", "Expenses", "Roz ke kharche"],
-    ["products", "📦", "Products & Inventory", "Product list, stock aur low-stock alert"],
-    ["suppliers", "🏭", "Suppliers", "Supplier list, khata aur dena hai kitna"],
-    ["payments", "🧾", "Payments / Receipts", "Aaya-gaya paisa"],
+    ["quotations", "▤", "Quotations", "Create quotations, send PDFs, convert to invoices"],
+    ["purchases", "🛒", "Purchases", "Purchases from suppliers"],
+    ["expenses", "💸", "Expenses", "Day-to-day expenses"],
+    ["products", "📦", "Products & Inventory", "Product list, stock and low-stock alerts"],
+    ["suppliers", "🏭", "Suppliers", "Supplier list, ledger and payables"],
+    ["payments", "🧾", "Payments / Receipts", "Money received and paid"],
     ["reports", "📊", "Reports", "Sales, VAT, profit, outstanding reports"],
-    ["calculator", "📐", "Size Calculator", "Width x height se printing price nikalo"],
+    ["calculator", "📐", "Size Calculator", "Calculate printing price from width x height"],
     ["settings", "⚙", "Settings", "Company details, VAT, prefixes, template"],
-    ["activity", "🕘", "Activity Log", "Kisne kab kya change kiya"],
+    ["activity", "🕘", "Activity Log", "Who changed what, and when"],
     ["backup", "💾", "Backup", "Database download / restore"],
-    ["sync", "⟳", "Cloud Sync", "PC ke saath data sync"]
+    ["sync", "⟳", "Cloud Sync", "Sync data with the PC"]
   ];
   $("#app").innerHTML = '<div class="card"><h2>More</h2>' +
     items.map(function (it) {
@@ -5595,7 +5595,7 @@ function viewProducts() {
     '<button class="orange" id="btnAddProd" style="margin:0 0 12px">' +
     '+ Add Product</button>' +
     (lowCount ? '<div class="banner">⚠ ' + lowCount +
-      ' product ka stock kam hai (low stock).</div>' : "") +
+      ' product(s) are low on stock.</div>' : "") +
     '<div class="card"><h2>Products &amp; Inventory</h2>' +
     '<input id="q" placeholder="Search name / code / category…">' +
     '<div id="list">' + (rows.length ? rows.map(productRow).join("") :
@@ -5621,7 +5621,7 @@ function viewProducts() {
             .indexOf(q.toLowerCase()) >= 0;
         });
     $("#list").innerHTML = found.length ? found.map(productRow).join("")
-      : '<p class="muted">Kuch nahi mila.</p>';
+      : '<p class="muted">No results found.</p>';
     bind();
   };
 }
@@ -5652,7 +5652,7 @@ function viewProductDetail() {
           esc(m.reason || m.ref_type || "") + "</td><td>" +
           esc(m.note || "") + "</td></tr>";
       }).join("") + "</table></div>"
-    : '<p class="muted">Abhi koi stock movement nahi hai.</p>';
+    : '<p class="muted">No stock movements yet.</p>';
   $("#app").innerHTML =
     backBtn("Products") +
     '<div class="card" style="margin-top:12px"><h2>' + esc(p.name) +
@@ -5663,7 +5663,7 @@ function viewProductDetail() {
     kv("Unit", p.unit) + kv("Pricing Mode", p.pricing_mode) +
     kv("Purchase Price", fmt(p.purchase_price)) +
     kv("Sale Price", fmt(prodSalePrice(p))) +
-    kv("Stock", truthy(p.is_service) ? "Service hai, stock nahi"
+    kv("Stock", truthy(p.is_service) ? "Service item — no stock"
       : p.stock_qty + " " + (p.unit || "")) +
     kv("Min Stock", p.min_stock) +
     kv("Description", p.description) + "</div>" +
@@ -5672,14 +5672,14 @@ function viewProductDetail() {
     '<button class="small danger" id="btnDelProd">🗑 Delete</button>' +
     "</div></div>" +
     (truthy(p.is_service) ? "" :
-      '<div class="card"><h2>Stock Adjust Karo</h2>' +
-      '<p class="muted">Stock badhana hai to + quantity, kam karna hai ' +
-      'to - quantity likho. E.g. 10 ya -5</p>' +
+      '<div class="card"><h2>Adjust Stock</h2>' +
+      '<p class="muted">Enter a positive quantity to add stock, or a negative ' +
+      'quantity to reduce it. E.g. 10 or -5</p>' +
       '<div class="row"><div><label>Quantity (+/-)</label>' +
       '<input id="adjQty" type="number" inputmode="decimal" ' +
       'placeholder="+10 / -5"></div>' +
       '<div><label>Note</label><input id="adjNote" ' +
-      'placeholder="e.g. Naya stock aaya"></div></div>' +
+      'placeholder="e.g. New stock received"></div></div>' +
       '<button class="orange" id="btnAdjust">Adjust Stock</button></div>') +
     '<div class="card"><h2>Stock Movements</h2>' + movesHtml + "</div>";
   $("#back").onclick = function () { go("products"); };
@@ -5690,7 +5690,7 @@ function viewProductDetail() {
     try {
       C.deleteProduct(db, p.id);
       screen = "products";
-      afterLocalChange("Product " + p.name + " delete ho gaya.");
+      afterLocalChange("Product " + p.name + " deleted.");
     } catch (e) { toast(e.message, true); }
     });
   };
@@ -5698,9 +5698,9 @@ function viewProductDetail() {
   if (ba) ba.onclick = function () {
     try {
       var q = num(val("#adjQty"));
-      if (!q) throw new Error("Quantity likho, 0 nahi chalega.");
+      if (!q) throw new Error("Please enter a quantity. Zero is not allowed.");
       C.adjustStock(db, p.id, q, val("#adjNote"));
-      afterLocalChange("Stock adjust ho gaya (" + (q > 0 ? "+" : "") + q + ").");
+      afterLocalChange("Stock adjusted (" + (q > 0 ? "+" : "") + q + ").");
     } catch (e) { toast(e.message, true); }
   };
 }
@@ -5710,7 +5710,7 @@ function viewProductForm() {
   p = p || {};
   var cats = C.listCategories
     ? safeCall(function () { return C.listCategories(db) || []; }, []) : [];
-  var catOpts = '<option value="">— Category select karo —</option>' +
+  var catOpts = '<option value="">— Select category —</option>' +
     cats.map(function (c) {
       var id = (c && typeof c === "object") ? c.id : c;
       var name = (c && typeof c === "object") ? c.name : c;
@@ -5721,7 +5721,7 @@ function viewProductForm() {
       return '<option value="' + esc(id) + '" data-name="' + esc(name) + '"' +
         (sel ? " selected" : "") + ">" + esc(name) + "</option>";
     }).join("") +
-    '<option value="__new__">+ Nayi category banao…</option>';
+    '<option value="__new__">+ Create new category…</option>';
   $("#app").innerHTML =
     backBtn("Products") +
     '<div class="card" style="margin-top:12px"><h2>' +
@@ -5732,7 +5732,7 @@ function viewProductForm() {
     esc(p.unit || "pcs") + '"></div></div>' +
     '<label>Name *</label><input id="prName" value="' + esc(p.name || "") + '">' +
     '<label>Category</label><select id="prCat">' + catOpts + "</select>" +
-    '<div id="newCatWrap" class="hidden"><label>Nayi Category Ka Naam</label>' +
+    '<div id="newCatWrap" class="hidden"><label>New Category Name</label>' +
     '<input id="prNewCat" placeholder="e.g. Acrylic Printing"></div>' +
     '<label>Pricing Mode</label><select id="prMode">' +
     optionsHtml([["per_piece", "Per Piece"], ["fixed", "Fixed"],
@@ -5752,14 +5752,14 @@ function viewProductForm() {
     '<input id="prMin" type="number" inputmode="decimal" value="' +
     esc(num(p.min_stock)) + '"></div></div>' +
     (currentProductId
-      ? '<p class="muted">Stock badalna hai to product page par ' +
-        '"Stock Adjust Karo" use karo, taaki movement record bane.</p>' : "") +
+      ? '<p class="muted">To change stock, use ' +
+        '"Adjust Stock" on the product page so a movement record is created.</p>' : "") +
     '<label class="check"><input type="checkbox" id="prService"' +
     (truthy(p.is_service) ? " checked" : "") +
-    "> Ye service hai (stock nahi rakhta)</label>" +
+    "> This is a service item (no stock tracked)</label>" +
     '<label class="check"><input type="checkbox" id="prActive"' +
     (p.active === undefined || truthy(p.active) ? " checked" : "") +
-    "> Active hai</label>" +
+    "> Active</label>" +
     '<label>Description</label><textarea id="prDesc" rows="2">' +
     esc(p.description || "") + "</textarea>" +
     '<button class="orange" id="btnSaveProd">Save Product</button></div>';
@@ -5775,7 +5775,7 @@ function viewProductForm() {
       var catId = null, catName = "";
       if (catSel.value === "__new__") {
         catName = val("#prNewCat").trim();
-        if (!catName) throw new Error("Nayi category ka naam likho.");
+        if (!catName) throw new Error("Please enter the new category name.");
         var added = C.addCategory(db, catName);
         catId = (added && typeof added === "object") ? added.id : added;
         if (!catId) {
@@ -5805,7 +5805,7 @@ function viewProductForm() {
         description: val("#prDesc")
       };
       if (!data.code || !data.name)
-        throw new Error("Product code aur name zaroori hai.");
+        throw new Error("Product code and name are required.");
       var r = C.saveProduct(db, data, currentProductId || null);
       currentProductId = (r && typeof r === "object" && r.id) ? r.id
         : (r || currentProductId);
@@ -5873,7 +5873,7 @@ function viewReports() {
                 return "<td class='r'>" + reportCell(cell(row, i)) + "</td>";
               }).join("") + "</tr>";
             }).join("") + totalsHtml + "</table></div>"
-          : '<p class="muted">Is period me koi data nahi hai.</p>') +
+          : '<p class="muted">No data for this period.</p>') +
         '<div class="btnrow" style="margin-top:12px">' +
         '<button class="small orange" id="btnShareCsv">↗ Share CSV</button>' +
         '<button class="small ghost" id="btnDownloadCsv">⬇ Download CSV</button>' +
@@ -5927,7 +5927,7 @@ function viewSettings() {
   $("#app").innerHTML =
     backBtn("More") +
     '<div class="card" style="margin-top:12px"><h2>Settings</h2>' +
-    '<p class="muted">Save karne se PC par bhi sync ho jayega.</p>' +
+    '<p class="muted">Saving will also sync these settings to the PC.</p>' +
     '<label>Company Name</label><input id="sCompanyName" value="' +
       esc(g("company_name")) + '">' +
     '<label>Address</label><textarea id="sAddress" rows="3">' +
@@ -5941,7 +5941,7 @@ function viewSettings() {
     '<div><label>Website</label><input id="sWebsite" value="' +
       esc(g("company_website", "website")) + '"></div></div>' +
     '<label>Company TRN</label><input id="sTrn" value="' +
-      esc(g("company_trn")) + '" placeholder="PrintKart ka apna TRN">' +
+      esc(g("company_trn")) + '" placeholder="PrintKart TRN">' +
     '<label>Bank Details</label><textarea id="sBank" rows="3">' +
       esc(g("bank_details")) + "</textarea>" +
     '<label>Invoice Footer</label><input id="sFooter" value="' +
@@ -5956,7 +5956,7 @@ function viewSettings() {
       '"></div></div>' +
     '<label class="check"><input type="checkbox" id="sVatIncl"' +
       (truthy(s.vat_inclusive_default) ? " checked" : "") +
-      "> Default VAT-inclusive (rate me VAT included)</label>" +
+      "> Default VAT-inclusive (VAT included in rate)</label>" +
     '<div class="row"><div><label>Invoice Template</label>' +
       '<select id="sTemplate">' +
       optionsHtml([["printkart", "PrintKart"], ["classic", "Classic"],
@@ -5965,24 +5965,24 @@ function viewSettings() {
       optionsHtml(["A4", "A5"], g("paper_size") || "A4") + "</select></div></div>" +
     '<label class="check"><input type="checkbox" id="sShowStamp"' +
       (s.show_stamp === undefined || truthy(s.show_stamp) ? " checked" : "") +
-      "> Invoice par stamp &amp; signature dikhao</label>" +
+      "> Show stamp &amp; signature on invoices</label>" +
     (logoSrc
       ? '<label>Current Company Logo</label>' +
         '<img class="stampimg" src="' + logoSrc + '" alt="Logo">'
-      : '<p class="muted">Invoice par default PrintKart logo lagta hai.</p>') +
-    '<label>Company Logo Badlo (optional)</label>' +
+      : '<p class="muted">The default PrintKart logo is used on invoices.</p>') +
+    '<label>Change Company Logo (optional)</label>' +
     '<input id="sLogoFile" type="file" accept="image/*">' +
     (logoSrc ? '<label class="check"><input type="checkbox" ' +
-      'id="sLogoRemove"> Uploaded logo hata do (default logo lagega)</label>'
+      'id="sLogoRemove"> Remove uploaded logo (use default logo)</label>'
       : "") +
     (stampSrc
       ? '<label>Current Stamp / Signature</label>' +
         '<img class="stampimg" src="' + stampSrc + '" alt="Stamp">'
-      : '<p class="muted">Stamp image abhi set nahi hai.</p>') +
-    '<label>Stamp Image Badlo (optional)</label>' +
+      : '<p class="muted">No stamp image has been set yet.</p>') +
+    '<label>Change Stamp Image (optional)</label>' +
     '<input id="sStampFile" type="file" accept="image/*">' +
     (stampSrc ? '<label class="check"><input type="checkbox" ' +
-      'id="sStampRemove"> Stamp image hata do</label>' : "") +
+      'id="sStampRemove"> Remove stamp image</label>' : "") +
     "</div>" +
     '<div class="card"><h2>Numbering</h2>' +
     '<div class="row"><div><label>Invoice Prefix</label>' +
@@ -6014,7 +6014,7 @@ function viewSettings() {
     reader.onload = function () {
       newLogoData = String(reader.result).split(",")[1] || "";
       warmPdfImage(newLogoData);
-      toast("Logo ready hai, Save dabao.");
+      toast("Logo ready. Please tap Save.");
     };
     reader.readAsDataURL(f);
   };
@@ -6025,7 +6025,7 @@ function viewSettings() {
     var reader = new FileReader();
     reader.onload = function () {
       newStampData = String(reader.result).split(",")[1] || "";
-      toast("Stamp image ready hai, Save dabao.");
+      toast("Stamp image ready. Please tap Save.");
     };
     reader.readAsDataURL(f);
   };
@@ -6074,8 +6074,8 @@ function viewCalculator() {
   $("#app").innerHTML =
     backBtn("More") +
     '<div class="card" style="margin-top:12px"><h2>Size Calculator</h2>' +
-    '<p class="muted">Banner / sticker / board ka size daalo, price ' +
-    'nikal jayega.</p>' +
+    '<p class="muted">Enter the banner, sticker or board size to calculate the price.' +
+    '</p>' +
     '<div class="row"><div><label>Width</label>' +
     '<input id="cW" type="number" inputmode="decimal" value="1"></div>' +
     '<div><label>Height</label>' +
@@ -6152,19 +6152,19 @@ function viewBackup() {
     '<div class="card" style="margin-top:12px"><h2>Backup</h2>' +
     kv("Last Sync", s.last_sync_at || "—") +
     kv("Sync Device", s.sync_device_name || "—") +
-    kv("Status", dirty ? "Phone par unsynced changes hain" : "Sab synced hai ✓") +
-    '<p class="muted">Poora database (.db file) download karke safe ' +
-    'jagah rakh lo. PC software me bhi yehi file chalegi.</p>' +
+    kv("Status", dirty ? "Unsynced changes on this device" : "All synced ✓") +
+    '<p class="muted">Download the full database (.db file) and keep it in a safe ' +
+    'place. The same file works with the PC software.</p>' +
     '<div class="btnrow"><button class="small orange" id="btnBackupDl">' +
     '⬇ Download Database</button>' +
     '<button class="small ghost" id="btnBackupShare">↗ Share Backup</button>' +
     "</div></div>" +
     '<div class="card"><h2>Restore</h2>' +
-    '<div class="banner">⚠ Dhyaan rahe: restore karne se current data ' +
-    'purani backup file se badal jayega aur cloud par bhi upload ho ' +
-    'jayega (PC ka data bhi badal jayega). Pehle current database ka ' +
-    'backup download kar lo.</div>' +
-    '<label>Backup .db file select karo</label>' +
+    '<div class="banner">⚠ Warning: restoring will replace the current data with the ' +
+    'backup file and upload it to the cloud ' +
+    '(the PC data will also be replaced). Please download a backup of the current database first.' +
+    '</div>' +
+    '<label>Select backup .db file</label>' +
     '<input id="restoreFile" type="file" accept=".db,application/octet-stream">' +
     '<button class="danger" id="btnRestore">Restore Database</button></div>';
   $("#back").onclick = function () { go("more"); };
@@ -6180,7 +6180,7 @@ function viewBackup() {
   };
   $("#btnRestore").onclick = function () {
     var f = $("#restoreFile").files && $("#restoreFile").files[0];
-    if (!f) return toast("Pehle backup .db file select karo.", true);
+    if (!f) return toast("Please select a backup .db file first.", true);
     var reader = new FileReader();
     reader.onload = function () {
       try {
@@ -6189,8 +6189,8 @@ function viewBackup() {
         for (var i = 0; i < 15 && i < bytes.length; i++)
           header += String.fromCharCode(bytes[i]);
         if (header !== "SQLite format 3")
-          throw new Error("Ye SQLite database file nahi lagti. " +
-            "Sahi .db backup select karo.");
+          throw new Error("This does not appear to be a SQLite database file. " +
+            "Please select a valid .db backup.");
         var candidate = new SQL.Database(bytes);
         var tables = [];
         var stmt = candidate.prepare(
@@ -6204,7 +6204,7 @@ function viewBackup() {
         });
         if (missing.length) {
           candidate.close();
-          throw new Error("Ye PRINTKART PRO ki database nahi hai " +
+          throw new Error("This is not a PRINTKART PRO database " +
             "(missing tables: " + missing.join(", ") + ").");
         }
         var integrity = candidate.exec("PRAGMA integrity_check");
@@ -6212,22 +6212,22 @@ function viewBackup() {
           ? String(integrity[0].values[0][0]) : "";
         if (okVal !== "ok") {
           candidate.close();
-          throw new Error("Backup file corrupt lagti hai (" + okVal + ").");
+          throw new Error("The backup file appears to be corrupted (" + okVal + ").");
         }
         var counts = {};
         ["invoices", "customers", "products"].forEach(function (t) {
           counts[t] = candidate.exec(
             "SELECT COUNT(*) FROM " + t)[0].values[0][0];
         });
-        pkConfirm("Restore karne se CURRENT data is backup se badal " +
-            "jayega aur cloud/PC par bhi upload ho jayega.\n\n" +
-            "Backup me: " + counts.invoices + " invoices, " +
+        pkConfirm("Restoring will replace the CURRENT data with this backup " +
+            "and upload it to the cloud/PC.\n\n" +
+            "Backup contains: " + counts.invoices + " invoices, " +
             counts.customers + " customers, " + counts.products +
-            " products.\n\nPakka restore karein?")
+            " products.\n\nAre you sure you want to restore?")
         .then(function (ok) {
           if (!ok) return false;
-          return pkConfirm("Last warning: current data wapas nahi aayega " +
-            "(agar backup download nahi kiya). Restore karein?");
+          return pkConfirm("Final warning: the current data cannot be recovered " +
+            "(unless you downloaded a backup). Restore now?");
         }).then(function (ok) {
           if (!ok) { candidate.close(); return; }
           if (db) db.close();
@@ -6235,7 +6235,7 @@ function viewBackup() {
           dirty = true;
           screen = "home";
           persistLocal();
-          afterLocalChange("Database restore ho gaya.");
+          afterLocalChange("Database restored successfully.");
         }).catch(function (e) { toast(e.message, true); });
       } catch (e) { toast(e.message, true); }
     };
@@ -6257,7 +6257,7 @@ function viewActivity() {
         (a.username ? " • " + esc(a.username) : "") +
         (a.details ? "<br>" + esc(a.details) : "") +
         "</div></div></div>";
-    }).join("") : '<p class="muted">Abhi koi activity nahi hai.</p>') +
+    }).join("") : '<p class="muted">No activity yet.</p>') +
     "</div>";
   $("#back").onclick = function () { go("more"); };
 }
@@ -6340,7 +6340,7 @@ function warmPdfImages() {
 }
 function makePdfBase64(kind, id) {
   var doc = pdfDataFor(kind, id);
-  if (!doc) throw new Error("Document nahi mila.");
+  if (!doc) throw new Error("Document not found.");
   var s = C.settings(db);
   s._logo_jpeg = cachedPdfImage(s.logo_image_data || s.company_logo_data);
   s._stamp_jpeg = cachedPdfImage(s.signature_image_data);
@@ -6357,7 +6357,7 @@ function downloadPdf(kind, id) {
     var b = bridge();
     if (b && b.savePdf) {
       var res = b.savePdf(p.base64, p.filename);
-      toast(res || ("PDF Downloads me save ho gaya: " + p.filename));
+      toast(res || ("PDF saved to Downloads: " + p.filename));
     } else {
       /* browser fallback */
       var bin = atob(p.base64), arr = new Uint8Array(bin.length);
@@ -6367,7 +6367,7 @@ function downloadPdf(kind, id) {
         { type: "application/pdf" }));
       a.download = p.filename;
       a.click();
-      toast("PDF download ho raha hai: " + p.filename);
+      toast("Downloading PDF: " + p.filename);
     }
   } catch (e) { toast(e.message, true); }
 }
@@ -6630,7 +6630,7 @@ function purchaseRow(p) {
     '<div class="who">' + esc(p.supplier_name || "—") + " • " +
     esc(p.date) + '</div></div><div class="amt">' + fmt(p.total) +
     (Number(p.balance) > 0
-      ? '<div class="who">Dena hai ' + fmt(p.balance) + "</div>" : "") +
+      ? '<div class="who">Payable ' + fmt(p.balance) + "</div>" : "") +
     "</div></div>";
 }
 /* ---------------- expenses / payments ---------------- */
@@ -6641,12 +6641,12 @@ function viewSync() {
     '<div class="card"><h2>Cloud Sync</h2>' +
     '<p class="muted">Connected: ' + esc(c.email || "") + "<br>Cloud: " +
     esc(c.url || "") + "<br>Status: " +
-    (dirty ? "Phone par unsynced changes hain" : "Sab synced hai ✓") + "</p>" +
+    (dirty ? "Unsynced changes on this device" : "All synced ✓") + "</p>" +
     '<button class="orange" id="btnSync">⟳ Sync Now</button>' +
     '<button class="ghost" id="btnDownload">Download Latest from Cloud</button>' +
-    '<p class="muted">Dhyaan rahe: ek time par ek hi jagah (PC ya phone) ' +
-    'par kaam karo. Dono jagah ek saath change hua to app overwrite nahi ' +
-    'karega, pehle latest download karna hoga.</p></div>' +
+    '<p class="muted">Please note: work on one device at a time (PC or phone). ' +
+    'If changes are made on both at the same time, the app will not overwrite data; ' +
+    'you will need to download the latest data first.</p></div>' +
     '<div class="card"><h2>Account</h2>' +
     '<button class="ghost" id="btnLogout">Change Login Details</button></div>';
   $("#btnSync").onclick = function () {
@@ -6654,11 +6654,11 @@ function viewSync() {
     signIn().then(function () {
       return fetchMeta().then(function (meta) {
         if (meta && baseVersion && meta.version !== baseVersion) {
-          if (dirty) throw new Error("CONFLICT: PC par data change hua hai " +
-            "aur phone par bhi. Pehle 'Download Latest' karo, phir apna " +
-            "change dobara karo. Kuch overwrite nahi hua.");
+          if (dirty) throw new Error("CONFLICT: data was changed on the PC " +
+            "and on this device. Please use 'Download Latest' first, then redo " +
+            "your change. Nothing was overwritten.");
           return downloadFromCloud(meta).then(function () {
-            toast("Latest data download ho gaya ✓");
+            toast("Latest data downloaded successfully ✓");
           });
         }
         if (dirty) return uploadToCloud().then(function () {
@@ -6674,18 +6674,18 @@ function viewSync() {
   };
   $("#btnDownload").onclick = function () {
     var ask = dirty
-      ? pkConfirm("Phone ke unsynced changes kho jayenge. " +
-          "Cloud wala data download karein?")
+      ? pkConfirm("Unsynced changes on this device will be lost. " +
+          "Download the cloud data instead?")
       : Promise.resolve(true);
     ask.then(function (ok) {
     if (!ok) return;
     setSyncState("Downloading…");
     signIn().then(fetchMeta).then(function (meta) {
-      if (!meta) throw new Error("Cloud par data nahi mila.");
+      if (!meta) throw new Error("No data found in the cloud.");
       return downloadFromCloud(meta);
     }).then(function () {
       setSyncState("Synced ✓");
-      toast("Latest data download ho gaya ✓");
+      toast("Latest data downloaded successfully ✓");
       go("home");
     }).catch(function (e) { toast(e.message, true); });
     });
@@ -6739,13 +6739,13 @@ document.querySelectorAll("#nav button").forEach(function (b) {
 function showLoading() {
   $("#nav").classList.add("hidden");
   $("#app").innerHTML = '<div class="card"><h2>Loading…</h2>' +
-    '<p class="muted">PRINTKART PRO khul raha hai, ek second ruko.</p></div>';
+    '<p class="muted">PRINTKART PRO is loading. Please wait a moment.</p></div>';
 }
 function showFatal(e) {
   $("#nav").classList.add("hidden");
   $("#app").innerHTML = '<div class="card"><h2>Error</h2><p>' +
     esc(e && e.message ? e.message : e) + '</p>' +
-    '<button class="orange" onclick="location.reload()">Dobara Try Karo</button></div>';
+    '<button class="orange" onclick="location.reload()">Try Again</button></div>';
 }
 window.addEventListener("unhandledrejection", function (ev) {
   if (!window.__pkBooted) showFatal(ev.reason);
@@ -6756,7 +6756,7 @@ function wasmBinaryFromBase64() {
   /* Android WebView cannot fetch() file:///android_asset/ files, so the
      wasm is embedded as base64 (wasm-base64.js) and decoded here. */
   var b64 = window.PK_WASM_B64;
-  if (!b64) throw new Error("App file missing (wasm). App dobara install karo.");
+  if (!b64) throw new Error("App file missing (wasm). Please reinstall the app.");
   var bin = atob(b64);
   var bytes = new Uint8Array(bin.length);
   for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -6780,7 +6780,7 @@ initSqlJs({ wasmBinary: wasmBinaryFromBase64() }).then(function (sql) {
     showLoading();
     setSyncState("Downloading…");
     signIn().then(fetchMeta).then(function (meta) {
-      if (!meta) { viewLogin("Cloud par data nahi mila."); return; }
+      if (!meta) { viewLogin("No data found in the cloud."); return; }
       return downloadFromCloud(meta).then(function () {
         setSyncState("Synced ✓"); go("home");
       });
@@ -6794,11 +6794,11 @@ initSqlJs({ wasmBinary: wasmBinaryFromBase64() }).then(function (sql) {
       if (!dirty) {
         return downloadFromCloud(meta).then(function () {
           setSyncState("Synced ✓");
-          toast("PC se latest data aa gaya ✓");
+          toast("Latest data received from PC ✓");
           render();
         });
       }
-      setSyncState("Conflict — Sync tab dekho");
+      setSyncState("Conflict — see Sync tab");
     } else if (dirty) {
       setSyncState("Unsynced changes");
     } else {
