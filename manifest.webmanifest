@@ -1,0 +1,25 @@
+{
+  "name": "PRINTKART PRO",
+  "short_name": "PRINTKART",
+  "description": "PrintKart Printing Services - invoices, quotations, purchases, expenses, reports. Cloud sync with PC app.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b2a5b",
+  "theme_color": "#0b2a5b",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
